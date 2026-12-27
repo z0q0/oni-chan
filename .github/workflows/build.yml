@@ -16,6 +16,11 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - run: node scripts/prepare.js
-      - run: npx electron-builder --win --publish always
+      - run: npx electron-builder --win --publish never
+      - name: Publish release
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          gh release create "v$V" dist/ONI-CHAN-Setup.exe dist/ONI-CHAN-Setup.exe.blockmap dist/latest.yml --title "ONI CHAN $V" --notes "Download ONI-CHAN-Setup.exe and open it." --latest
