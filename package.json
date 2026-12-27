@@ -1,0 +1,57 @@
+{
+  "name": "oni-chan",
+  "productName": "ONI CHAN",
+  "version": "1.0.0",
+  "description": "ONI CHAN",
+  "author": "ONI CHAN",
+  "private": true,
+  "main": "launcher/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
+  "dependencies": {
+    "@xhayper/discord-rpc": "^1.5.1",
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.onichan.game",
+    "productName": "ONI CHAN",
+    "files": [
+      "launcher/**",
+      "game/index.html",
+      "config.json",
+      "build/icon.png"
+    ],
+    "electronLanguages": [
+      "en-US",
+      "ar"
+    ],
+    "directories": {
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "ONI-CHAN-Setup.${ext}",
+      "deleteAppDataOnUninstall": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "ONI CHAN"
+    }
+  }
+}

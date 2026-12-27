@@ -1,0 +1,21 @@
+{
+  "discordAppId": "1586743324960890884",
+  "largeImage": "logo",
+  "largeText": "ONI CHAN",
+  "buttons": [
+    { "label": "Download ONI CHAN", "url": "auto" }
+  ],
+  "text": {
+    "menu": "In the main menu",
+    "house": "Relaxing in Oni Chan's House",
+    "campaign": "Campaign",
+    "endless": "Endless mode",
+    "rush": "Boss Rush",
+    "sandbox": "Playing in the Sandbox",
+    "duo": "Special battle",
+    "wave": "Wave {wave}",
+    "best": "Best wave: {best}",
+    "prep": "Planning the army",
+    "battle": "In battle"
+  }
+}
