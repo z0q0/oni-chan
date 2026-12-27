@@ -393,13 +393,13 @@ function pose(st,p,o){o=o||{};const a={st,p,s:sin(p*TAU),c:cos(p*TAU),w:p,mv:st=
 /* master list */
 const CH={};
 function def(id,o,draw){o.id=id;o.draw=draw;CH[id]=o}
-const ANIM={idle:[0,10],walk:[10,12],atk:[22,12],hurt:[34,2],win:[36,12],lose:[48,2],cute:[50,10]},NFR=60,ANIM2={kiss:[60,10],smooch:[70,10]},ANIM3={sp1:[60,12],bats:[72,10]},ANIM4={sp1:[60,12],bats:[72,10],riff:[82,8]},ANIM5={lift:[60,24],flex:[84,8],back:[92,8]},NITEA=n=>n===4?ANIM5:n===2?ANIM4:ANIM3;
+const ANIM={idle:[0,10],walk:[10,12],atk:[22,12],hurt:[34,2],win:[36,12],lose:[48,2],cute:[50,10]},NFR=60,ANIM2={kiss:[60,10],smooch:[70,10]},ANIM3={sp1:[60,12],bats:[72,10]},ANIM4={sp1:[60,12],bats:[72,10],riff:[82,8]},ANIM5={lift:[60,24],flex:[84,8],back:[92,8],sp1:[100,10]},NITEA=n=>n===4?ANIM5:n===2?ANIM4:ANIM3;
 function drawChar(c,ctx,def,st,p,hat){g=ctx;{const q=fitOf(hat);HAT=q[0];GLS=q[1];eyeL=null;inFace=0}const a=pose(st,p,def);c.save();c.lineJoin='round';c.lineCap='round';c.translate(a.x||0,a.y);if(a.pv){c.translate(0,a.pv);c.rotate(a.rot);c.translate(0,-a.pv)}else c.rotate(a.rot);c.scale(a.sx,a.sy);def.draw(a);c.restore()}
 const SHEETS=new Map();
 let BAKE_RES=1;
 function sheetKey(id,hat){return id+'|'+(hat||'')}
 /* bake one character's full animation set */
-function bake(id,hat,res){const d=CH[id],B=d.box||[170,160],k=min((res||BAKE_RES)*(d.sc||1),640/B[0]),fw=Math.ceil(B[0]*k),fh=Math.ceil(B[1]*k),cols=10;const cv=document.createElement('canvas');cv.width=fw*cols;cv.height=fh*(d.nite===4?10:d.nite?9:d.love?8:d.only?1:6);const c=cv.getContext('2d');
+function bake(id,hat,res){const d=CH[id],B=d.box||[170,160],k=min((res||BAKE_RES)*(d.sc||1),640/B[0]),fw=Math.ceil(B[0]*k),fh=Math.ceil(B[1]*k),cols=10;const cv=document.createElement('canvas');cv.width=fw*cols;cv.height=fh*(d.nite===4?11:d.nite?9:d.love?8:d.only?1:6);const c=cv.getContext('2d');
   const AN=d.nite?Object.assign({},ANIM,NITEA(d.nite)):d.love?Object.assign({},ANIM,ANIM2):d.only?{idle:ANIM.idle}:ANIM;for(const st in AN){const [o,n]=AN[st];for(let i=0;i<n;i++){const f=o+i,x=(f%cols)*fw,y=floor(f/cols)*fh;c.save();c.beginPath();c.rect(x,y,fw,fh);c.clip();c.translate(x+fw*.5,y+fh-22*k);c.scale(k,k);drawChar(c,c,d,st,i/n,hat);c.restore()}}
   const s={cv,fw,fh,k,dw:B[0]*(d.sc||1),dh:B[1]*(d.sc||1),oy:(B[1]-22)*(d.sc||1),ox:B[0]*.5*(d.sc||1)};SHEETS.set(sheetKey(id,hat),s);return s}
 function sheet(id,hat){return SHEETS.get(sheetKey(id,hat))||bake(id,hat)}
@@ -1648,8 +1648,6 @@ def('b_doc',{gait:'walk',atk:'cast',dance:'sway',box:[240,205],sc:2.2,boss:1,nit
 const LK={J:'#3d7467',J2:'#284f48',C:'#3f8f66',C2:'#2c6a4b',W:'#fbf6ec',P:'#555a6a',PF:'#a9afc0',S:'#dfa57c',S2:'#c08259',S3:'#a4653f',B:'#4a3230',H:'#2b2531',H2:'#1c1722',H3:'#5d5468',K:'#cfa06a',K2:'#a97a48',M:'#3a3150'};
 /* cardboard crown: a sticker, a marker 1 and some tape */
 const kCrown=()=>{F(S([[-17,3,1],[-19,-15,1],[-10,-7,1],[-5,-21,1],[1,-9,1],[8,-22,1],[11,-8,1],[20,-15,1],[18,3,1],[0,7]]),LK.K,{d:4,sh:LK.K2,oc:'#6e4a2c'});T([[-16,0],[0,4],[17,0]],LK.K2,1.3);for(const x of[-13,-9,13])T([[x,-6],[x,-1]],LK.K2,1.1);T([[1,-6.4],[1,1.4]],'#d9465f',6);T([[-1.6,-6.4],[3.6,-6.4]],'#d9465f',4.4);T([[-1.6,1.4],[3.6,1.4]],'#d9465f',4.4);T([[1,-6.4],[1,1.4]],'#fff',2.8);T([[-1.4,-6.4],[3.4,-6.4]],'#fff',1.8);T([[-1.4,1.4],[3.4,1.4]],'#fff',1.8);X(star(-10,-3.4,3.6,1.6),'#ffd34d');at(12.4,-3,.5,()=>X(R(-5,-1.8,10,3.6,.6),'#e8eef2',.85))};
-/* a foam sword: pool noodle, duct tape, honour. Origin at the grip, pointing up */
-const foamSword=(len)=>{L([[0,-9],[0,-len]],'#6cc6ee',9);T([[-1.8,-14],[-1.8,-len+3]],'#c5ecff',2);for(let i=0;i<2;i++)X(R(-4.6,-len*(.42+i*.3),9.2,4.4,.6),'#c9d0da');F(R(-12,-10.5,24,5.6,2.2),'#c9d0da',{d:1.8});F(R(-2.8,-6,5.6,13,2),'#8a919e',{d:1.6});F(E(0,8,3.6),'#c9d0da',{d:1.2})};
 /* the barbell, w = half length */
 /* he faces left most of the time, so in his hands (m) the numbers are painted mirrored and read the right way round */
 const barbell=(x,y,r,k,m)=>at(x,y,r||0,()=>{L([[-60,0],[60,0]],'#c4cad6',3.6);for(const s of[-1,1]){F(R(s*55-3.5,-13,7,26,2),'#ef5a68',{d:2.4});F(R(s*44.5-7.5,-21,15,42,4),'#454b5e',{d:3.4});F(R(s*34-2.6,-7,5.2,14,1.6),'#c4cad6',{d:1.4});mtx('67',s*44.5,0,10.5,'#ffe27a','#2c3142')}},(m?-1:1)*(k||1),k||1);
@@ -1658,8 +1656,6 @@ const LCB=[[-22,-12,6.4,0],[-22.6,-4,4.6,1],[28,-12,6.4,2],[28.6,-4,4.6,3],[-15,
 const kCurls=l=>{for(const c of l)T(E(c[0],c[1],c[2]),'#120e18',LW*1.7);for(const c of l)X(E(c[0],c[1],c[2]+.3),LK.H);for(const c of l){const p=new Path2D();p.arc(c[0],c[1],c[2]*.56,c[3]+2.6,c[3]+6.6);T(p,LK.H3,1.4)}};
 /* o: ba/fa = {r,len,bend} or {to:[x,y],bend}; hr head tilt, sq squat, lean, front(h) drawn between body and arms, wail, puff */
 function dLarp(a,o){o=o||{};const cr=o.cry,w=a.s*1.5,e0=nx(a),sq=o.sq||0,SY=-57+sq;
-  /* the cape is a beach towel with a clothes peg */
-  {const f=(a.mv?6:2)*sin(a.p*TAU+1),b=a.mv?-14:-5;F(S([[-13,-64+sq,1],[12,-64+sq,1],[20,-40+sq],[16+f*.4,-9,1],[-26+b+f,-5,1],[-23+b*.5,-34+sq]]),'#e4586f',{d:5});for(const q of[0,1])T([[-19+b*.6+q*11,-38+sq],[-22+b+f+q*13,-9]],'#ffd9c9',3.4)}
   denim(a,-9.5,10.5,LK.P,{w:14.6,top:-38+sq,shoe:'#f1f1f6',st:7,fade:LK.PF});
   const ARM=(x,q)=>{let hx,hy;if(q.to){hx=q.to[0];hy=q.to[1]}else{const l=q.len||20;hx=x+sin(q.r)*l;hy=SY+cos(q.r)*l}const dx=hx-x,dy=hy-SY,l=hypot(dx,dy)||1,b=q.bend||0,mx=(x+hx)/2+dy/l*b,my=(SY+hy)/2-dx/l*b,u=Math.atan2(hx-mx,hy-my),sx=sin(u),cy=cos(u);F(E(hx+sx*4.6,hy+cy*4.6,5.4),LK.S,{d:1.7,sh:LK.S2});L([[x,SY],[mx,my],[hx-sx*2,hy-cy*2]],LK.J,11.5);if(o.puff)F(E((x*1.2+mx*.8)/2,(SY*1.2+my*.8)/2-2,8.4*o.puff,7.6*o.puff),LK.J,{d:3,sh:LK.J2,o:1.8});L([[hx-sx*3,hy-cy*3],[hx+sx*1.2,hy+cy*1.2]],LK.C,10,{cap:'butt',o:1.8});return[hx+sx*4.6,hy+cy*4.6]};
   let hb;if(o.ba&&!o.ba.front)hb=ARM(-17,o.ba);
@@ -1669,8 +1665,7 @@ function dLarp(a,o){o=o||{};const cr=o.cry,w=a.s*1.5,e0=nx(a),sq=o.sq||0,SY=-57+
     for(const s of[-1,1])T([[1+s*5,-39],[1+s*13,-38],[1+s*18,-27]],LK.J2,1.9);
     F(S([[-8,-69,1],[10,-69,1],[8,-56],[1,-48,1],[-6,-56]]),LK.W,{d:2.4,sh:'#dcd4c6',o:1.7});X(E(1.4,-56.6,3.4,3),'#c9bba4');T([[-1.6,-59],[-.6,-62,1],[1.2,-59.8,1],[3,-62,1],[4.2,-59]],'#d9a34a',1.4);
     T([[1,-48],[1,-17.4]],'#1f3f39',3.4);T([[1,-48],[1,-17.4]],'#dcbb6a',1.5);F(R(-.9,-48.4,3.8,5.6,1.2),'#dcbb6a',{d:1,o:1.2});
-    for(const s of[-1,1]){T([[1+s*9,-62],[1+s*10.4,-52],[1+s*9.8+w*.4,-41.5]],'#23232e',1.9);X(E(1+s*9.8+w*.4,-40.4,1.3,2),'#c9ced8')}
-    F(E(-9,-63,3.4,2.2,.6),'#ffd34d',{d:.8,o:1.2})});
+    for(const s of[-1,1]){T([[1+s*9,-62],[1+s*10.4,-52],[1+s*9.8+w*.4,-41.5]],'#23232e',1.9);X(E(1+s*9.8+w*.4,-40.4,1.3,2),'#c9ced8')}});
   if(o.front)o.front();
   /* head */
   at(1,-86+sq,o.hr||0,()=>{
@@ -1692,15 +1687,15 @@ function dLarp(a,o){o=o||{};const cr=o.cry,w=a.s*1.5,e0=nx(a),sq=o.sq||0,SY=-57+
       if(up)mouth(4,16.4,'smile',e0,1);else if(o.sh||an||e0==='h'){const m=S([[-3,14.2,1],[10.4,14.2,1],[8,20.6],[-.4,20.6]]);X(m,'#a03048');X(R(-1.9,14.2,11.2,2.6,.8),'#fff');T(m,'#6b2f3f',1.5)}
       else{X(S([[-1,15.8],[3.6,15],[8.4,15.6],[6,19],[1.4,19]]),'#c96f60');T([[-3.4,14.4],[3.4,17.4],[10.8,13.6]],'#6b2f3f',1.8);T([[11,12.2],[12.4,13.6],[11.8,15.2]],LK.S3,1.2)}}
     at(0,-2,0,()=>kCurls(LCF));
-    at(o.ct?6:0,-29.5,(o.ct||0)+.09,kCrown,1.06);H(2,-46,1)});
+    H(3,-33,1)});
   if(o.ba&&o.ba.front)hb=ARM(-17,o.ba);
   if(o.over)o.over();
-  if(o.fa){const h=ARM(18,o.fa);if(o.sword!==undefined){at(h[0],h[1],o.sword,()=>foamSword(o.sl||54));F(E(h[0],h[1],5.4),LK.S,{d:1.7,sh:LK.S2})}return h}}
+  if(o.fa){const h=ARM(18,o.fa);if(o.fist){F(E(h[0],h[1],5.4*o.fist),LK.S,{d:1.9,sh:LK.S2});for(const i of[-1,0,1])T([[h[0]+3.2*o.fist,h[1]+i*3*o.fist-.6],[h[0]+.6*o.fist,h[1]+i*3*o.fist-.6]],LK.S3,1.2)}return h}}
 /* two fists over the head, or two very proud arms */
 const kFlex=(a,k,o)=>dLarp(a,Object.assign({puff:1+k*.32,ba:{to:[-37,-80-k*5],bend:11},fa:{to:[41,-80-k*5],bend:-11}},o));
-const kBack=(a0,q,o)=>{const a=q>.3&&!o.cry?Object.assign({},a0,{ex:'o'}):a0,j=sin(a.p*TAU*2);at(0,0,.1*q,()=>dLarp(a,Object.assign({hr:.16*q+j*.03,sq:4*q,ct:.18*q,ba:{to:[-15,-33],bend:-12},fa:{to:[34,-36+j*3],bend:3}},o)));
+const kBack=(a0,q,o)=>{const a=q>.3&&!o.cry?Object.assign({},a0,{ex:'o'}):a0,j=sin(a.p*TAU*2);at(0,0,.1*q,()=>dLarp(a,Object.assign({hr:.16*q+j*.03,sq:4*q,ba:{to:[-15,-33],bend:-12},fa:{to:[34,-36+j*3],bend:3}},o)));
   for(let i=0;i<3;i++){const t=(a.p*2+i/3)%1;g.globalAlpha=(1-t)*q;at(-31-t*13,-36-i*9+8,-.4+i*.45,()=>F(S([[-9,1,1],[0,-5,1],[-1,-1,1],[8,-2,1],[-1,5,1],[0,1,1]]),'#ffe066',{flat:1,o:1.4}));g.globalAlpha=1}};
-const larpPose=(a,cr)=>{const st=a.st,p=a.p,f=sin(p*TAU*2),Z=cr?{cry:1,ct:.3}:{};
+const larpPose=(a,cr)=>{const st=a.st,p=a.p,f=sin(p*TAU*2),Z=cr?{cry:1}:{};
   if(st==='lift'){/* 24 frames: brag, crouch, groan, up, UP, drop, back */
     const bar=(y,r,j)=>({hold:y,front:()=>{},over:()=>barbell(1+(j||0),y,r,1,1)});
     const h=(y,r,b)=>({ba:{to:[-20,y+5*(y<-60?1:-1)],bend:b,front:1},fa:{to:[22,y+5*(y<-60?1:-1)],bend:-b}});
@@ -1709,18 +1704,25 @@ const larpPose=(a,cr)=>{const st=a.st,p=a.p,f=sin(p*TAU*2),Z=cr?{cry:1,ct:.3}:{}
     if(p<.43){const q=ease((p-.33)/.1),y=lerp(-21,-53,q);dLarp(a,Object.assign({sq:lerp(15,2,q),puff:1.1,ba:{to:[-20,y-3],bend:-10,front:1},fa:{to:[22,y-3],bend:10},over:()=>barbell(1,y,0,1,1)},Z));return}
     if(p<.7){const q=ease(min(1,(p-.43)/.08)),y=lerp(-53,-134,q),j=q>=1?sin(p*60):0;dLarp(a,Object.assign({sh:1,hr:j*.03,puff:1.25,sq:lerp(3,0,q),ba:{to:[-34,y+7],bend:3},fa:{to:[37,y+7],bend:-3},over:()=>barbell(1+j*2,y,j*.05,1,1)},Z));if(q>=1)for(let i=0;i<4;i++)X(star(-54+i*36,-160+(i%2)*9,6+j,2.6,4),'#ffe066');return}
     const q=min(1,(p-.7)/.08);kBack(a,q,Object.assign({over:()=>barbell(lerp(1,44,q),lerp(-134,-20,q*q),.05+q*.12,1,1)},Z));return}
-  if(st==='flex'){if(cr){/* tantrum */dLarp(a,{cry:1,ct:.3+f*.05,hr:-.14,sq:3+f*3,ba:{to:[-35,-62-f*16],bend:4},fa:{to:[39,-62+f*16],bend:-4}});return}
+  if(st==='flex'){if(cr){/* tantrum */dLarp(a,{cry:1,hr:-.14,sq:3+f*3,ba:{to:[-35,-62-f*16],bend:4},fa:{to:[39,-62+f*16],bend:-4}});return}
     const k=(1+f)/2;kFlex(a,k,{sh:p>.5,hr:-.05+f*.05});for(let i=0;i<4;i++){const s=i%2?1:-1;X(star(s*(44+i*4),-92-i*9-k*4,(3+k*5)*(i%3?1:.7),2.2,4),'#ffe066')}return}
   if(st==='back'){kBack(a,1,Z);return}
-  if(st==='atk'){const r=a.sw(.6,2.9,1.2);dLarp(a,Object.assign({sh:1,hr:a.k*.05,ba:{r:-.6-a.k*.4,len:19},fa:{r,len:20},sword:a.sw(.3,-1,1.75),sl:60},Z));swoosh(a,10,-54,78,-2.1,.8,'#c5ecff',20);return}
+  if(st==='atk'){/* a straight punch, all shoulder */const x=a.sw(33,4,68),y=a.sw(-45,-55,-58),hit=a.ph===1&&a.k>0||a.ph===2&&a.k>.45,z=max(0,a.k);
+    at(a.k*7,0,0,()=>{if(hit)for(const i of[-1,0,1])T([[22-abs(i)*4,-58+i*9],[50-abs(i)*3,-58+i*8]],'#fff',2.6);
+      dLarp(a,Object.assign({sh:1,hr:a.k*.06,sq:z*3,ba:{to:[-16-z*12,-44+z*2],bend:-11},fa:{to:[x,y],bend:a.k<0?a.k*-13:6*(1-z)},fist:1.12+z*.34},Z));
+      if(hit)for(let i=0;i<5;i++){const u=-1.1+i*.55;T([[82+cos(u)*7,-58+sin(u)*9],[82+cos(u)*16,-58+sin(u)*20]],'#ffe066',3)}});return}
+  if(st==='sp1'){/* the iron: up over the head, then straight down on somebody */
+    const up=ease(min(1,p/.36)),dn=p<.36?0:ease(min(1,(p-.36)/.15)),bk=p<.66?0:ease((p-.66)/.34),x=lerp(lerp(2,-7,up),42,dn)*(1-bk*.7),y=p<.36?lerp(-34,-128,up):lerp(lerp(-128,-20,dn),-34,bk),t=lerp(-.1*up,.12,dn)*(1-bk),gy=y<-60?6:-4;
+    if(dn>.3&&p<.6)for(const i of[-1,0,1])T([[x+i*30-12*(1-dn),y-60+abs(i)*8],[x+i*30,y-28+abs(i)*4]],'#fff',2.6);
+    dLarp(a,Object.assign({sh:1,hr:dn*(1-bk)*.12-up*(1-dn)*.05,sq:dn*(1-bk)*9,puff:1.15,ba:{to:[lerp(-32,x-19,p<.36?1-up:dn),y+gy],bend:p<.36?-3:-4,front:1},fa:{to:[lerp(35,x+15,p<.36?1-up:dn),y+gy],bend:3},over:()=>barbell(x,y,t,.9,1)},Z));return}
   if(cr){/* runs, sobs, waves both arms about */
-    if(a.mv||a.up){dLarp(a,{cry:1,ct:.34+a.s*.07,hr:-.16+a.s*.05,ba:{to:[-37+a.s*5,-82-a.c*9],bend:5},fa:{to:[41+a.s*4,-82+a.c*9],bend:-7}});for(let i=0;i<6;i++){const t=(p*2+i/6)%1,s=i%2?1:-1;X(E(4+s*(12+t*34),-94-sin(t*PI)*20+t*26,2.6*(1-t*.4),3.6*(1-t*.4),s*.5),'#8fdcff',1-t*.6)}return}
+    if(a.mv||a.up){dLarp(a,{cry:1,hr:-.16+a.s*.05,ba:{to:[-37+a.s*5,-82-a.c*9],bend:5},fa:{to:[41+a.s*4,-82+a.c*9],bend:-7}});for(let i=0;i<6;i++){const t=(p*2+i/6)%1,s=i%2?1:-1;X(E(4+s*(12+t*34),-94-sin(t*PI)*20+t*26,2.6*(1-t*.4),3.6*(1-t*.4),s*.5),'#8fdcff',1-t*.6)}return}
     /* rubs one eye, very sorry for himself */
-    const j=sin(p*TAU*3);dLarp(a,{cry:1,ct:.3,hr:.05+j*.03,sq:2+abs(j)*1.6,ba:{r:-.3,len:19},fa:{to:[17,-73+j*2],bend:12}});return}
+    const j=sin(p*TAU*3);dLarp(a,{cry:1,hr:.05+j*.03,sq:2+abs(j)*1.6,ba:{r:-.3,len:19},fa:{to:[17,-73+j*2],bend:12}});return}
   if(a.up){kFlex(a,(1+a.s)/2,{sh:1});return}
-  if(a.wv){dLarp(a,{sh:p>.2&&p<.8,hr:a.s*.05,ba:{to:[-27,-43],bend:-9},fa:{r:2.5+a.s*.1,len:21},sword:.2+a.s*.12,sl:58});return}
-  if(a.mv){dLarp(a,{hr:-.04,ba:{r:-.45+a.s*.45,len:19},fa:{r:.75-a.s*.25,len:19},sword:.5,sl:54});return}
-  dLarp(a,{ba:{to:[-27,-43],bend:-10},fa:{r:.62+a.s*.04,len:19},sword:.12+a.s*.04,sl:54})};
+  if(a.wv){dLarp(a,{sh:p>.2&&p<.8,hr:a.s*.05,ba:{to:[-27,-43],bend:-9},fa:{r:2.55+a.s*.14,len:22},fist:1.1});return}
+  if(a.mv){dLarp(a,{hr:-.04,ba:{r:-.45+a.s*.45,len:19},fa:{r:.45-a.s*.45,len:19}});return}
+  dLarp(a,{ba:{r:-.34-a.s*.03,len:20,bend:-2},fa:{r:.36+a.s*.03,len:20,bend:2}})};
 const LARPS={gait:'walk',atk:'cast',dance:'pump',box:[250,205],sc:2.2,boss:1,nite:4};
 def('b_larp',Object.assign({},LARPS),a=>larpPose(a,0));
 def('b_larpc',Object.assign({},LARPS,{gait:'run'}),a=>larpPose(a,1));
@@ -2374,7 +2376,7 @@ function strike(u,t){const d=u.d,k=u.aw;let dm=u.dmg;u.n++;
    case 'octo':area(u.x,u.y,72*(k>1?1.2:1),u.team,dm,u,{},e=>{e.slow=max(e.slow,1.4*k)});burst('purple',u.x,u.y-20,6,130,.5,10);break;
    case 'robot':hurt(t,dm,u);push(t,u.x,u.y,150);if(u.n%3===0||k>1&&u.n%2===0){shoot(u,t,'fist',dm*1.1,{lin:1,dist:340,r:20});sfx('popgun',u.x)}break;
    case 'bigoni':if(!G.head&&!u.mad)AU.say(3,18,.6);sq(96,1,.45,180);dust(u,16);fx('ring',u.x+u.face*30,u.y-4,0,0,.45,104);sfx('thud',u.x);G.shake=max(G.shake,2.2);break;
-   case 'b_larp':sq(104,1,.12,190);burst('star',u.x+u.face*72,u.y-26,5,150,.5,10);sfx('boing',u.x,.7);break;
+   case 'b_larp':sq(104,1,.12,190);if(u.spc){dust(u,9);fx('ring',u.x+u.face*70,u.y-6,0,0,.4,90);sfx('thud',u.x,1.1)}else{burst('star',u.x+u.face*84,u.y-70,5,150,.5,10);sfx('kick',u.x,.8)}break;
    case 'b_doc':sq(108,1,.25,170);burst('puff',u.x+u.face*70,u.y-20,6,140,.5,11);sfx('ruler',u.x);break;
    case 'b_leo':sq(100,1,0,170);burst('snow',u.x+u.face*66,u.y-14,6,140,.6,11);break;
    case 'b_rage':sq(118,1,.25,230);dust(u,14);burst('flame',u.x+u.face*70,u.y-30,7,170,.5,14);G.shake=max(G.shake,1.8);break;
@@ -2449,7 +2451,7 @@ function larpMove(b,m,c,foe,hit){const dm=b.dmg,W=G.W,two=b.phase>1,alive=()=>G.
    warn('circle',{x:b.x,y:b.y,r:185,fol:b},T,()=>{if(b.dead||b.trans>0)return;hit(b.x,b.y,185,1.65,{},e=>{push(e,b.x,b.y,340);if(!e.dead&&!e.d.terrain){e.stun=max(e.stun,e.d.big?.4:.9);if(!e.d.boss){e.zv=230;e.z=max(e.z,1)}}});dust(b,18);fx('ring',b.x,b.y-8,0,0,.5,195);burst('star',b.x,b.y-14,14,280,.8,12,{g:200,up:60});G.shake=max(G.shake,6);sfx('boom',b.x,1.2);sfx('thud',b.x,1.5);
     plates(two?7:5,aim(c),two?.3:.36,.6);b.st='back';b.t=0;b.open_=rest;num(b.x,b.y-190,'my back!!','r')});
    warn('circle',{x:b.x,y:b.y,r:300,fol:b},T+.28,()=>{if(b.dead||b.trans>0)return;near(b.x,b.y,330,(e,d2)=>{const l=sqrt(d2);if(e.team===b.team||e.d.ghost||l>300+e.r*.7||l<185)return;hurt(e,dm*.7,b,{area:1});if(!e.dead)push(e,b.x,b.y,200)});fx('ring',b.x,b.y-6,0,0,.5,300)});break}
-  /* runs at you with a pool noodle, for honour */
+  /* runs at you with both fists, for honour */
   case 'charge':{const n=b.cry?3:two?2:1;let px=b.x,py=b.y;if(!b.cry)shout('For honour!');for(let i=0;i<n;i++){const q=i?pick(alive())||c:c,a=Math.atan2(q.y-py,q.x-px),L=clamp(hypot(q.x-px,q.y-py)+110,200,540),ex=clamp(px+cos(a)*L,80,W-80),ey=clamp(py+sin(a)*L,FIELD.y0+6,FIELD.y1);warn('line',{x:px,y:py,x2:ex,y2:ey,r:50},V+i*.6,()=>{if(b.dead||b.trans>0)return;b.spinT={sx:b.x,sy:b.y,tx:ex,ty:ey,t:0,d:.44,hit:[],chg:1,larp:1};sfx('throw',b.x,1.2)});px=ex;py=ey}b.cast=V+n*.6;break}
   /* weight plates, rolled like bowling balls */
   case 'plates':{const n=two?7:5,A=aim(c);b.cast=1.5;b.st='flex';b.t=0;for(let i=0;i<n;i++){const a=A+(i-(n-1)/2)*.2;warn('ray',{x:b.x,y:b.y,x2:b.x+cos(a)*430,y2:b.y+sin(a)*430,r:16},.95+abs(i-(n-1)/2)*.06,()=>{if(b.dead||b.trans>0)return;shoot(b,c,'plate',dm*.7,{lin:1,tx:b.x+cos(a)*430,ty:b.y+sin(a)*430,dist:760,r:22});if(!(i%2))sfx('roll',b.x)})}break}
@@ -2712,7 +2714,7 @@ function step(dt){G.t+=dt;const us=G.units;grid();const fight=G.phase==='battle'
   let n0=0,n1=0,w=0,p0=0,p1=0;for(let i=0;i<us.length;i++){const u=us[i];if(u.dead)continue;us[w++]=u;if(u.d.terrain)continue;const pw=u.hp;if(u.own===0){n0++;p0+=pw}else{n1++;p1+=pw}}us.length=w;G.n0=n0;G.n1=n1;G.p0=p0;G.p1=p1;
   if(G.boss&&G.boss.dead){const o=us.find(u=>u.d.boss&&!u.dead&&u.own===G.boss.own)||us.find(u=>u.d.boss&&!u.dead);if(o)G.boss=o;else G.bossDown=1}}
 function nearFriend(u){let b=null,bs=1e9;for(const e of G.units){if(e.team!==u.team||e===u||e.dead||e.d.k!=='melee'||e.d.terrain)continue;const q=hypot(e.x-u.x,e.y-u.y);if(q<bs){bs=q;b=e}}return b}
-function attack(u,t){u.st='atk';u.t=0;u.pend=0;u.spc=u.d.nite&&!u.d.boss&&u.n%3===2;let as=u.as;if(u.id==='dog')as/=1+.08*min(5,u.pack||0)*(u.aw>1?1.4:1);if(u.id==='demon'&&u.hp<u.mhp*.5)as/=1.6;if(u.drum>0)as/=1.25;if(u.pHaste>0)as/=1.4;u.ad=min(.62,as*.92);u.cd=as;if(t)u.face=t.x>=u.x?1:-1}
+function attack(u,t){u.st='atk';u.t=0;u.pend=0;u.spc=u.id==='b_larp'?u.n%2===1:u.d.nite&&!u.d.boss&&u.n%3===2;let as=u.as;if(u.id==='dog')as/=1+.08*min(5,u.pack||0)*(u.aw>1?1.4:1);if(u.id==='demon'&&u.hp<u.mhp*.5)as/=1.6;if(u.drum>0)as/=1.25;if(u.pHaste>0)as/=1.4;u.ad=min(.62,as*.92);u.cd=as;if(t)u.face=t.x>=u.x?1:-1}
 function sep(u,dt){if(u.d.boss||u.z>5){bounds(u);return}let px=0,py=0,c=0;const fl=u.d.fly,R=u.r;const cx=clamp(floor(u.x/CS)+1,0,gc-1),cy=clamp(floor(u.y/CS)+1,0,gr-1);
   for(let yy=max(0,cy-1);yy<=min(gr-1,cy+1);yy++)for(let xx=max(0,cx-1);xx<=min(gc-1,cx+1);xx++)for(let i=gHead[xx+yy*gc];i>=0;i=gNext[i]){const e=G.units[i];if(!e||e===u||e.dead||e.d.ghost||!!e.d.fly!==!!fl||c>9)continue;if(e.id==='t_fence'&&e.team===u.team)continue;let dx=u.x-e.x,dy=(u.y-e.y)*1.35;const m=(R+e.r)*(e.team===u.team?.98:.9),l2=dx*dx+dy*dy;if(l2>=m*m)continue;let l=sqrt(l2);if(l<.5){dx=u.seed-.5;dy=e.seed-.5;l=.7}const f=(m-l)/l*(e.d.big||e.d.boss||e.d.terrain?1.5:u.d.big?.35:1);px+=dx*f;py+=dy*f;c++}
   if(c){const k=min(1,9*dt);u.x+=clamp(px*k,-3.4,3.4);u.y+=clamp(py*k*.8,-2.8,2.8)}bounds(u)}
