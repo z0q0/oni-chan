@@ -2,9 +2,7 @@
   "discordAppId": "1586743324960890884",
   "largeImage": "logo",
   "largeText": "ONI CHAN",
-  "buttons": [
-    { "label": "Download ONI CHAN", "url": "auto" }
-  ],
+  "buttons": [],
   "text": {
     "menu": "In the main menu",
     "house": "Relaxing in Oni Chan's House",
