@@ -2,6 +2,10 @@ const { app, BrowserWindow, Menu, protocol, net, ipcMain, shell, dialog, session
 const fs = require('fs'), path = require('path');
 const { pathToFileURL } = require('url');
 
+// Outside programs (trainers) get in by starting the game with a debugging port open. The real game never uses these.
+const DOORS = ['remote-debugging-port', 'remote-debugging-pipe', 'remote-debugging-address', 'remote-allow-origins', 'inspect', 'inspect-brk', 'inspect-port', 'js-flags'];
+if (app.isPackaged && DOORS.some(d => app.commandLine.hasSwitch(d))) app.exit(0);
+
 // The save lives under this folder and this address. Never change either one: players would start from zero.
 app.setPath('userData', process.env.ONI_TEST_DATA && !app.isPackaged ? process.env.ONI_TEST_DATA : path.join(app.getPath('appData'), 'OniChanGame'));
 const PAGE = 'oni://game/';
@@ -95,7 +99,7 @@ else {
     session.defaultSession.setPermissionRequestHandler((w, p, cb) => cb(p === 'fullscreen'));
     menu();
     win = new BrowserWindow({ width: 1280, height: 760, minWidth: 800, minHeight: 480, backgroundColor: '#ffe6ee', autoHideMenuBar: true, title: 'ONI CHAN', icon: path.join(here, 'build/icon.png'),
-      webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: true } });
+      webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: !app.isPackaged, backgroundThrottling: true } });
     win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
     win.webContents.on('will-navigate', (e) => { if (e.url !== PAGE) e.preventDefault(); });
     win.webContents.on('console-message', e => { if (e.level === 'error' && /^Uncaught/.test(e.message) && !pageError) pageError = e.message.slice(0, 160); });

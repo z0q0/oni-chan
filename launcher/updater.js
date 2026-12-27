@@ -16,20 +16,22 @@ module.exports = ({ root, bundled, base, fetch, writeAtomic, log }) => {
     if (!t.includes(SAVE_KEY)) return 'does not use the same save key';
     return null;
   }
+  // An edited page no longer matches the fingerprint kept here, so the real one is downloaded again.
+  const seal = () => { state.sha = sha(fs.readFileSync(page())); };
   return {
     page,
     get waiting() { return fs.existsSync(next); },
     get unproven() { return !!state.unproven; },
     async check(signal) {
       if (!base) return 'off';
-      const r = await fetch(`${base}/game/index.html`, { signal, cache: 'no-store', headers: state.etag ? { 'If-None-Match': state.etag } : {} });
+      const r = await fetch(`${base}/game/index.html`, { signal, cache: 'no-store', headers: state.etag && state.sha === sha(fs.readFileSync(page())) ? { 'If-None-Match': state.etag } : {} });
       if (r.status === 304) return 'same';
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const buf = Buffer.from(await r.arrayBuffer()), h = sha(buf), etag = r.headers.get('etag') || '';
-      if ((state.bad || []).includes(h)) { state.etag = etag; keep(); return 'skipped'; }
+      if ((state.bad || []).includes(h)) { state.etag = etag; if (!state.sha) seal(); keep(); return 'skipped'; }
       const bad = problem(buf);
       if (bad) { log('update refused: ' + bad); return 'refused'; }
-      if (h === sha(fs.readFileSync(page()))) { fs.rmSync(next, { force: true }); state.etag = etag; keep(); return 'same'; }
+      if (h === sha(fs.readFileSync(page()))) { fs.rmSync(next, { force: true }); state.etag = etag; state.sha = h; keep(); return 'same'; }
       writeAtomic(next, buf); state.etag = etag; keep();
       return 'ready';
     },
@@ -38,6 +40,7 @@ module.exports = ({ root, bundled, base, fetch, writeAtomic, log }) => {
       writeAtomic(prev, fs.readFileSync(page()));
       state.unproven = true; keep();
       fs.renameSync(next, cur);
+      seal(); keep();
       log('update installed ' + sha(fs.readFileSync(cur)).slice(0, 10));
       return true;
     },
@@ -46,7 +49,7 @@ module.exports = ({ root, bundled, base, fetch, writeAtomic, log }) => {
       log('update undone: ' + why);
       state.bad = [...(state.bad || []), sha(fs.readFileSync(cur))].slice(-20);
       if (fs.existsSync(prev)) writeAtomic(cur, fs.readFileSync(prev)); else fs.rmSync(cur, { force: true });
-      state.unproven = false; keep();
+      state.unproven = false; seal(); keep();
     }
   };
 };
