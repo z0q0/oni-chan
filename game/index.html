@@ -2447,7 +2447,7 @@ function larpMove(b,m,c,foe,hit){const dm=b.dmg,W=G.W,two=b.phase>1,alive=()=>G.
  const plates=(n,A,sp_,mul)=>{for(let i=0;i<n;i++){const a=A+(i-(n-1)/2)*sp_;shoot(b,c,'plate',dm*mul,{lin:1,tx:b.x+cos(a)*430,ty:b.y+sin(a)*430,dist:700,r:22})}sfx('roll',b.x)};
  switch(m){
   /* the famous workout: a long wind-up, a huge slam, and then his back gives up. That is when you hit him */
-  case 'lift':{const q=1+(clamp(battleSpd(),1,3)-1)*.45,T=2.75*q,rest=two?2.7:3.2;b.st='lift';b.t=0;b.spD=T/.77;b.cast=T+rest;shout('67 KILOS!');if(!G.head)AU.say(7,0,1,1);
+  case 'lift':{const q=1+(clamp(battleSpd(),1,3)-1)*.45,T=2.75*q,rest=two?2.7:3.2;b.st='lift';b.t=0;b.spD=T/.77;b.cast=T+rest;shout('67 KILOS!');b.wo=(b.wo||0)+1;if(!G.head&&(battleSpd()<3||b.wo%2))AU.say(7,0,1,1);
    warn('circle',{x:b.x,y:b.y,r:185,fol:b},T,()=>{if(b.dead||b.trans>0)return;hit(b.x,b.y,185,1.65,{},e=>{push(e,b.x,b.y,340);if(!e.dead&&!e.d.terrain){e.stun=max(e.stun,e.d.big?.4:.9);if(!e.d.boss){e.zv=230;e.z=max(e.z,1)}}});dust(b,18);fx('ring',b.x,b.y-8,0,0,.5,195);burst('star',b.x,b.y-14,14,280,.8,12,{g:200,up:60});G.shake=max(G.shake,6);sfx('boom',b.x,1.2);sfx('thud',b.x,1.5);
     plates(two?7:5,aim(c),two?.3:.36,.6);b.st='back';b.t=0;b.open_=rest;num(b.x,b.y-190,'my back!!','r')});
    warn('circle',{x:b.x,y:b.y,r:300,fol:b},T+.28,()=>{if(b.dead||b.trans>0)return;near(b.x,b.y,330,(e,d2)=>{const l=sqrt(d2);if(e.team===b.team||e.d.ghost||l>300+e.r*.7||l<185)return;hurt(e,dm*.7,b,{area:1});if(!e.dead)push(e,b.x,b.y,200)});fx('ring',b.x,b.y-6,0,0,.5,300)});break}
@@ -2766,6 +2766,26 @@ const AU=(()=>{
  /* loudness-matched playback of the untouched mp3 files: [skip leading silence, length, gain] */
  const VC=[[1.36,3.1,11],[.27,4.4,1.75],[0,1.24,4.2],[1.42,12.35,.88],[0,1.06,14],[.26,3.7,2.7],[.36,4.15,2.4],[.6,2.95,1.8],[.12,4.5,2.6]];/* 6 boast, 7 workout, 8 trauma, 9 running home: The Larp King */const solo=t=>curS&&curS.n>5&&t<curS.end-.25;/* 3: Big Oni Chan, 4: his scream, 5: Hana */
  const said={};let curS=null;
+ /* on 2x and 3x the voices hurry a little too, at their own pitch. The mp3 files stay untouched: faster copies are made here once.
+    9 (running home) keeps its pace, because he runs home at the same speed on every setting */
+ const HURRY=[1.15,1.4],warp={};let rateNow=1;
+ const rate=()=>{if(G.phase!=='battle')return 1;const v=battleSpd();return v>=3?HURRY[1]:v>=2?HURRY[0]:1};
+ /* overlap-add with a small search, so the waves line up and the voice does not get higher */
+ function stretch(b,from,len,k){const sr=b.sampleRate,N=(sr*.04|0)&~1,H=N>>1,S=sr*.011|0,a0=from*sr|0,n=min(len*sr|0,b.length-a0),m=n/k|0,D=[];
+  for(let q=0;q<b.numberOfChannels;q++)D.push(b.getChannelData(q).subarray(a0,a0+n));
+  if(D[1]){let same=1;for(let i=0;i<n&&same;i+=37)if(abs(D[0][i]-D[1][i])>1e-4)same=0;if(same)D.length=1}
+  const o=c.createBuffer(D.length,m,sr),O=D.map((_,q)=>o.getChannelData(q)),x=D[0],w=new Float32Array(N);for(let i=0;i<N;i++)w[i]=.5-.5*cos(TAU*i/N);
+  let prev=0;for(let i=0;i<H&&i<m;i++)for(let q=0;q<D.length;q++)O[q][i]=D[q][i]*(1-w[i]);
+  for(let f=0;f*H<m;f++){let p=f*H*k|0;if(f){const T_=prev+H,sc=(d,st)=>{let e=0,y=1e-9;for(let i=0;i<N;i+=st){const v=x[p+d+i]||0;e+=v*(x[T_+i]||0);y+=v*v}return e/sqrt(y)};let bd=0,bs=-1e9;
+    for(let d=-min(S,p);d<=S;d+=6){const v=sc(d,8);if(v>bs){bs=v;bd=d}}const c0=bd;bs=-1e9;for(let d=max(-p,c0-5);d<=c0+5;d++){const v=sc(d,4);if(v>bs){bs=v;bd=d}}p+=bd}
+   prev=p;const at_=f*H;for(let i=0;i<N&&at_+i<m;i++)for(let q=0;q<D.length;q++)O[q][at_+i]+=(D[q][p+i]||0)*w[i]}
+  return o}
+ function warpAll(){const L=[];for(const i of[6,7,5,2,4,0,1,3])for(const k of HURRY)L.push([i,k]);(function go(){if(!L.length)return;const [i,k]=L[0];if(clips[i]){L.shift();try{warp[i+'|'+k]=stretch(clips[i],VC[i][0],VC[i][1],k)}catch(e){console.error('voice speed',e)}}setTimeout(go,clips[i]?70:400)})()}
+ const take_=(i,k)=>{const v=VC[i],b=i!==8&&k>1&&warp[i+'|'+k];return b?{b,o:0,d:v[1]/k,k}:{b:clips[i],o:v[0],d:v[1],k:1}};
+ /* the player changed the speed in the middle of a sentence: carry on from the same word */
+ function retime(){if(!c||G.phase!=='battle')return;const k=rate();if(k===rateNow)return;rateNow=k;const t=c.currentTime;for(const o of[curS,curV]){if(!o||o.i===8)continue;const w=take_(o.i,k);if(w.k===o.k)continue;const p=o.p+(t-o.t)*o.k,left=(VC[o.i][1]-p)/w.k;if(left<.3)continue;
+   const s=c.createBufferSource(),g=c.createGain(),was=o.s,wg=o.g;was.onended=null;try{wg.gain.cancelScheduledValues(t);wg.gain.setTargetAtTime(0,t,.015);was.stop(t+.1)}catch(e){}
+   s.buffer=w.b;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(o.v,t+.03);g.gain.setValueAtTime(o.v,t+left-.12);g.gain.linearRampToValueAtTime(0,t+left);s.connect(g);g.connect(o===curV?bus.voice:bus.bvoice);s.start(t,w.o+p/w.k,left);Object.assign(o,{s,g,p,t,k:w.k,end:t+left});s.onended=()=>{if(curS===o)curS=null;if(curV===o)curV=null}}}
  const mtof=m=>440*Math.pow(2,(m-69)/12);
  function init(){if(c){if(c.state==='suspended')c.resume();return}
   try{c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
@@ -2778,22 +2798,22 @@ const AU=(()=>{
   noise=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const nd=noise.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
   vols();
   [V1B64,V2B64,V3B64,V4B64,V5B64,V6B64,V7B64,V8B64,V9B64].forEach((b,i)=>{try{const s=atob(b),u=new Uint8Array(s.length);for(let j=0;j<s.length;j++)u[j]=s.charCodeAt(j);c.decodeAudioData(u.buffer).then(buf=>{clips[i]=buf;if(clips[0]&&clips[1])ready=true}).catch(e=>console.error('voice decode',i,e))}catch(e){console.error('voice',e)}});
-  setInterval(tick,90);
+  setInterval(tick,90);setTimeout(warpAll,900);
   if(want)setMusic(want[0],want[1])}
  function vols(){if(!c)return;const m=SET.mute?0:1,t=c.currentTime;const s=(k,v)=>bus[k].gain.setTargetAtTime(v,t,.05);s('master',m);s('music',SET.music*SET.music*.75);s('sfx',SET.sfx*SET.sfx*.9);s('voice',SET.voiceOn?SET.voice*SET.voice*1.35:0);s('bvoice',SET.voice*SET.voice*1.35);s('amb',SET.amb*SET.amb*.7)}
  /* ---- deployment voice ---- */
  function voice(force){if(!c||!ready||SET.mute||!SET.voiceOn||SET.voice<=0)return -1;const t=c.currentTime;if(!force&&(t-lastVoice<1.1||solo(t)))return -2;
   let i=Math.random()<.5?0:1;if(i===lastClip)i=1-i;/* only two clips: never repeat back to back */ if(lastClip<0)i=Math.random()<.5?0:1;
   if(curV){try{const o=curV;o.g.gain.cancelScheduledValues(t);o.g.gain.setTargetAtTime(0,t,.035);o.s.stop(t+.2)}catch(e){}}
-  const s=c.createBufferSource(),g=c.createGain(),v=VC[i];s.buffer=clips[i];g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v[2],t+.015);g.gain.setValueAtTime(v[2],t+v[1]-.25);g.gain.linearRampToValueAtTime(0,t+v[1]);s.connect(g);g.connect(bus.voice);s.start(t,v[0],v[1]);const me={s,g,i,t};s.onended=()=>{if(curV===me)curV=null};curV=me;lastClip=i;lastVoice=t;log.push({i,t});if(log.length>500)log.shift();
-  bus.duck.gain.cancelScheduledValues(t);bus.duck.gain.setTargetAtTime(.45,t,.08);bus.duck.gain.setTargetAtTime(1,t+v[1]*.8,.5);return i}
+  const s=c.createBufferSource(),g=c.createGain(),v=VC[i],w=take_(i,rate());s.buffer=w.b;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v[2],t+.015);g.gain.setValueAtTime(v[2],t+w.d-.25);g.gain.linearRampToValueAtTime(0,t+w.d);s.connect(g);g.connect(bus.voice);s.start(t,w.o,w.d);const me={s,g,i,t,p:0,k:w.k,v:v[2]};s.onended=()=>{if(curV===me)curV=null};curV=me;lastClip=i;lastVoice=t;log.push({i,t});if(log.length>500)log.shift();
+  bus.duck.gain.cancelScheduledValues(t);bus.duck.gain.setTargetAtTime(.45,t,.08);bus.duck.gain.setTargetAtTime(1,t+w.d*.8,.5);return i}
  /* character lines. n = file number, gap = seconds before the same line may repeat, top = silences the others */
  const said_=[];
- function say(n,gap,vol,top){said_.push(n);if(said_.length>200)said_.shift();if(!c||SET.mute||SET.voice<=0||!clips[n-1])return 0;const t=c.currentTime;if(gap&&t-(said[n]||-99)<gap)return 0;if(curS&&curS.top&&!top&&t<curS.end-9||n<6&&solo(t))return 0;
+ function say(n,gap,vol,top){said_.push(n);if(said_.length>200)said_.shift();if(!c||SET.mute||SET.voice<=0||!clips[n-1])return 0;const t=c.currentTime;if(gap&&t-(said[n]||-99)<gap)return 0;if(curS&&curS.top&&!top&&t<curS.end-9/curS.k||n<6&&solo(t))return 0;
   if(curS&&(top||curS.n===n)){const o=curS;try{o.g.gain.cancelScheduledValues(t);o.g.gain.setTargetAtTime(0,t,.05);o.s.stop(t+.3)}catch(e){}}
-  said[n]=t;const v=VC[n-1],k=v[2]*(vol||1),s=c.createBufferSource(),g=c.createGain();s.buffer=clips[n-1];g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(k,t+.015);g.gain.setValueAtTime(k,t+v[1]-.12);g.gain.linearRampToValueAtTime(0,t+v[1]);s.connect(g);g.connect(bus.bvoice);s.start(t,v[0],v[1]);const me={s,g,n,top,end:t+v[1]};s.onended=()=>{if(curS===me)curS=null};curS=me;
-  bus.duck.gain.cancelScheduledValues(t);bus.duck.gain.setTargetAtTime(.4,t,.08);bus.duck.gain.setTargetAtTime(1,t+min(3.5,v[1]*.8),.6);return 1}
- function deploy(ids){if(ids.includes('b_larp'))return 6;const o=ids.some(i=>i==='bigoni'||i==='b_duo'||i==='b_rage'),h=ids.some(i=>i==='hana'||i==='b_duo'),ab=ids.some(i=>i==='ace'||i==='b_ace'),rm=ids.some(i=>i==='layla'||i==='b_lay');if(!o&&!h&&!ab&&!rm)return voice();if(!SET.voiceOn)return -1;if(c&&curV){const t=c.currentTime,q=curV;curV=null;try{q.g.gain.cancelScheduledValues(t);q.g.gain.setTargetAtTime(0,t,.035);q.s.stop(t+.2)}catch(e){}}if(o)say(3,.9);if(h){if(o)setTimeout(()=>say(5,.7),1150);else say(5,.7)}if(ab)say(1,.9);if(rm){if(ab)setTimeout(()=>say(Math.random()<.5?2:5,.7),1150);else say(Math.random()<.5?2:5,.7)}return o?3:h?5:ab?1:2}
+  said[n]=t;const v=VC[n-1],k=v[2]*(vol||1),w=take_(n-1,rate()),s=c.createBufferSource(),g=c.createGain();s.buffer=w.b;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(k,t+.015);g.gain.setValueAtTime(k,t+w.d-.12);g.gain.linearRampToValueAtTime(0,t+w.d);s.connect(g);g.connect(bus.bvoice);s.start(t,w.o,w.d);const me={s,g,n,top,end:t+w.d,i:n-1,t,p:0,k:w.k,v:k};s.onended=()=>{if(curS===me)curS=null};curS=me;
+  bus.duck.gain.cancelScheduledValues(t);bus.duck.gain.setTargetAtTime(.4,t,.08);bus.duck.gain.setTargetAtTime(1,t+min(3.5,w.d*.8),.6);return 1}
+ function deploy(ids){if(ids.includes('b_larp'))return 6;const o=ids.some(i=>i==='bigoni'||i==='b_duo'||i==='b_rage'),h=ids.some(i=>i==='hana'||i==='b_duo'),ab=ids.some(i=>i==='ace'||i==='b_ace'),rm=ids.some(i=>i==='layla'||i==='b_lay');if(!o&&!h&&!ab&&!rm)return voice();if(!SET.voiceOn)return -1;if(c&&curV){const t=c.currentTime,q=curV;curV=null;try{q.g.gain.cancelScheduledValues(t);q.g.gain.setTargetAtTime(0,t,.035);q.s.stop(t+.2)}catch(e){}}if(o)say(3,.9);if(h){if(o)setTimeout(()=>say(5,.7),1150/rate());else say(5,.7)}if(ab)say(1,.9);if(rm){if(ab)setTimeout(()=>say(Math.random()<.5?2:5,.7),1150/rate());else say(Math.random()<.5?2:5,.7)}return o?3:h?5:ab?1:2}
  function hush(){if(!c||!curS)return;const t=c.currentTime,o=curS;curS=null;try{o.g.gain.cancelScheduledValues(t);o.g.gain.setTargetAtTime(0,t,.18);o.s.stop(t+1)}catch(e){}}
  /* ---- tiny synth helpers ---- */
  function out(vol,x,wet,b){const g=c.createGain();g.gain.value=vol;let n=g;if(x!==undefined&&x!==null&&c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=clamp((x/G.W-.5)*1.1,-.7,.7);g.connect(p);n=p}n.connect(b||bus.sfx);if(wet){const w=c.createGain();w.gain.value=wet;n.connect(w);w.connect(rev)}return g}
@@ -2925,7 +2945,7 @@ const AU=(()=>{
   else if(e===7){for(let i=0;i<4;i++)tone(o,'sine',mtof(84+P5[R(0,6)|0]),t+i*.16,.4,.018);ambT=t+R(3,6)}
   else if(e===8){for(let i=0;i<2+(R(0,2)|0);i++)tone(o,'triangle',R(1250,1500),t+i*.3,.24,.022,R(850,1000),.04);ambT=t+R(4,9)}
   else{const m=67+[0,3,7,10,12][R(0,5)|0];tone(o,'sine',mtof(m),t,1.9,.034,0,.4);if(Math.random()<.3){tone(o,'sine',392,t+.8,.35,.034,330);tone(o,'sine',392,t+1.25,.6,.034,310)}ambT=t+R(3,6)}}
- return{init,play,voice,deploy,say,hush,said:said_,vols,setMusic,log,get ready(){return ready},get ctx(){return c},get clips(){return clips},get cur(){return curV},get bus(){return bus},suspend(b){if(c){b?c.suspend():c.resume()}}}
+ return{init,play,voice,deploy,say,hush,retime,warp,get line(){return curS},said:said_,vols,setMusic,log,get ready(){return ready},get ctx(){return c},get clips(){return clips},get cur(){return curV},get bus(){return bus},suspend(b){if(c){b?c.suspend():c.resume()}}}
 })();
 
 /* ================= BATTLEFIELD PAINTINGS ================= */
@@ -3279,7 +3299,8 @@ UI.confirm=function(t,m,yes,cb,no){$('#cf-t').textContent=t;$('#cf-m').textConte
 UI.coins=function(){$$('.coinv').forEach(e=>e.textContent=fmt(SAVE.coins))};
 UI.spend=function(c){if(SAVE.coins<c){AU.play('nope');UI.toast('You need '+fmt(c-SAVE.coins)+' more coins. Replaying waves helps!','warn');return false}SAVE.coins-=c;UI.coins();save();return true};
 /* ---- the ? circle: a spoiler-free list of what changed. Bump NEWSV to light the badge again ---- */
-const NEWSV=9,NEWS=[
+const NEWSV=10,NEWS=[
+ [()=>mi('n_voice',64,()=>{F(S([[-24,-20],[0,-25],[24,-20],[26,-2],[20,12],[2,14,1],[-10,25,1],[-9,13,1],[-22,11],[-27,-3]]),'#fff',{d:4,sh:'#e6d8f0'});for(const x of[-9,6])F(S([[x-6,-15,1],[x+8,-5,1],[x-6,5,1]]),'#ff7f98',{d:2,o:2})}),'Voices keep up','On 2× and 3× everybody now talks a little faster too, so the voices match what happens in the battle.'],
  [()=>mi('mvsave',64,()=>{F(R(-22,-24,44,48,6),'#7cc4ee',{d:6});F(R(-13,-24,26,16,3),'#fff3dc',{d:2,o:2});F(R(-15,2,30,22,3),'#fff',{d:2,o:2});L([[-9,9],[9,9]],'#ff8fa8',3,{o:0});L([[-9,16],[4,16]],'#ff8fa8',3,{o:0})}),'Take your progress with you','Settings can now save your progress to a file and load it again, so you can move from the browser to the desktop app and keep everything.'],
  [()=>houseIcon(),"Oni Chan's House",'Three floors and six rooms for Hana and Big Oni Chan. Over 60 things to place, with ten colours for the furniture. Nobody comes without your invitation, and everybody behaves like themselves!'],
  [()=>cupIc(),'Boss mini-games','Now and then a boss challenges you to a quick game of his own. Win and he gets dizzy, lose and he gets stronger. The first time, you get a little lesson with pictures. On 2× and 3×, the battle slows down while you play, and in Sandbox several bosses take turns.'],
@@ -4017,7 +4038,7 @@ function bossGames(dt){const L=G.phase==='battle'?G.units.filter(u=>u.d.boss&&u.
 /* while a boss game or a surprise test is on the screen the battle runs at 1x, then it goes back to the player's speed */
 const gameOn=()=>[G.mg,G.qz].some(q=>q&&(q.on||q.hide>0)),battleSpd=()=>gameOn()?1:G.speed;let _spT='';
 function spdLabel(){const o=G.phase==='battle'&&gameOn(),t=(o?1:G.speed)+'×'+o;if(t===_spT)return;_spT=t;$$('.b-speed').forEach(b=>{b.textContent=(o?1:G.speed)+'×';b.classList.toggle('held',o)})}
-function frame(dt){spdLabel();bakeSome(G.phase==='battle'?5:9);
+function frame(dt){spdLabel();AU.retime();bakeSome(G.phase==='battle'?5:9);
   if(G.tut&&!G.paused)tutStep(dt);
   if(!G.paused&&!G.tut){let k=dt*(G.phase==='battle'?battleSpd():1);if(G.slowmo>0){G.slowmo-=dt;k*=.4}if(G.phase==='menu')menuStep(dt);else{const n=Math.ceil(k/.034);for(let i=0;i<n;i++)step(k/n);rules(dt*(G.phase==='battle'?battleSpd():1));bossGames(dt)}}
   const cover=UI.scr&&UI.scr!=='menu';if(!cover)render(G.paused||G.tut?0:dt);
