@@ -17,6 +17,20 @@ jobs:
       - run: npm ci
       - run: node scripts/prepare.js
       - run: npx electron-builder --win --publish never
+      - name: Check that the game opens, and that a trainer cannot
+        shell: pwsh
+        run: |
+          $exe = "dist/win-unpacked/ONI CHAN.exe"
+          $log = "$env:APPDATA/OniChanGame/launcher.log"
+          $p = Start-Process $exe -PassThru
+          Start-Sleep 30
+          if ($p.HasExited) { throw "The game closed by itself (code $($p.ExitCode)). Nothing was published." }
+          if ((Test-Path $log) -and (Select-String -Path $log -Pattern ' start: ' -Quiet)) { Get-Content $log; throw "The game could not start. Nothing was published." }
+          Get-Process "ONI CHAN" -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 3
+          $p = Start-Process $exe -ArgumentList "--remote-debugging-port=9333" -PassThru
+          Start-Sleep 12
+          if (-not $p.HasExited) { throw "The debugging port was not refused. Nothing was published." }
       - name: Publish release
         shell: bash
         env:
