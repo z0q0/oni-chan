@@ -1,0 +1,21 @@
+name: Build ONI CHAN Setup
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['launcher/**', 'build/**', 'scripts/**', 'package.json', 'package-lock.json', '.github/workflows/build.yml']
+permissions:
+  contents: write
+concurrency: build
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: node scripts/prepare.js
+      - run: npx electron-builder --win --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
